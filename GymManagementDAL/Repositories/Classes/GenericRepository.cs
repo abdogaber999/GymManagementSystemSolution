@@ -34,6 +34,7 @@ namespace GymManagementDAL.Repositories.Classes
 
         public TEntity? GetById(int id) => _dbContext.Set<TEntity>().Find(id);
 
+
         public int Update(TEntity entity)
         {
            _dbContext.Set<TEntity>().Update(entity);

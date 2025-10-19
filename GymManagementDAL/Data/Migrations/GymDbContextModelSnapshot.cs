@@ -122,7 +122,7 @@ namespace GymManagementDAL.Data.Migrations
                         {
                             t.HasCheckConstraint("GymUserValidEmailCheck", "Email LIKE '_%@_%._%'");
 
-                            t.HasCheckConstraint("GymUserValidPhoneCheck", "Phone = '01%' AND Phone NOT LIKE '%[^0-9]%'");
+                            t.HasCheckConstraint("GymUserValidPhoneCheck", "((Phone LIKE '010%' OR Phone LIKE '011%' OR Phone LIKE '012%' OR Phone LIKE '015%') AND LEN(Phone) = 11 AND Phone NOT LIKE '%[^0-9]%')");
                         });
                 });
 
@@ -326,7 +326,7 @@ namespace GymManagementDAL.Data.Migrations
                             t.HasCheckConstraint("GymUserValidEmailCheck", "Email LIKE '_%@_%._%'")
                                 .HasName("GymUserValidEmailCheck1");
 
-                            t.HasCheckConstraint("GymUserValidPhoneCheck", "Phone = '01%' AND Phone NOT LIKE '%[^0-9]%'")
+                            t.HasCheckConstraint("GymUserValidPhoneCheck", "((Phone LIKE '010%' OR Phone LIKE '011%' OR Phone LIKE '012%' OR Phone LIKE '015%') AND LEN(Phone) = 11 AND Phone NOT LIKE '%[^0-9]%')")
                                 .HasName("GymUserValidPhoneCheck1");
                         });
                 });
@@ -347,9 +347,8 @@ namespace GymManagementDAL.Data.Migrations
                             b1.Property<int>("MemberId")
                                 .HasColumnType("int");
 
-                            b1.Property<string>("BuildingNumber")
-                                .IsRequired()
-                                .HasColumnType("nvarchar(max)")
+                            b1.Property<int>("BuildingNumber")
+                                .HasColumnType("int")
                                 .HasColumnName("BuildingNumber");
 
                             b1.Property<string>("City")
@@ -416,21 +415,21 @@ namespace GymManagementDAL.Data.Migrations
 
             modelBuilder.Entity("GymManagementDAL.Entities.Session", b =>
                 {
-                    b.HasOne("GymManagementDAL.Entities.Category", "SessionCategory")
+                    b.HasOne("GymManagementDAL.Entities.Category", "Category")
                         .WithMany("Sessions")
                         .HasForeignKey("CategoryId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
-                    b.HasOne("GymManagementDAL.Entities.Trainer", "SessionTrainer")
+                    b.HasOne("GymManagementDAL.Entities.Trainer", "Trainer")
                         .WithMany("TrainerSessions")
                         .HasForeignKey("TrainerId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
-                    b.Navigation("SessionCategory");
+                    b.Navigation("Category");
 
-                    b.Navigation("SessionTrainer");
+                    b.Navigation("Trainer");
                 });
 
             modelBuilder.Entity("GymManagementDAL.Entities.Trainer", b =>
@@ -440,9 +439,8 @@ namespace GymManagementDAL.Data.Migrations
                             b1.Property<int>("TrainerId")
                                 .HasColumnType("int");
 
-                            b1.Property<string>("BuildingNumber")
-                                .IsRequired()
-                                .HasColumnType("nvarchar(max)")
+                            b1.Property<int>("BuildingNumber")
+                                .HasColumnType("int")
                                 .HasColumnName("BuildingNumber");
 
                             b1.Property<string>("City")

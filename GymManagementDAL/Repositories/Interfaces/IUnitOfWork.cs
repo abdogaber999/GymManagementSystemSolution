@@ -7,10 +7,10 @@ using System.Threading.Tasks;
 
 namespace GymManagementDAL.Repositories.Interfaces
 {
-    internal interface IPlanRepository
+    public interface IUnitOfWork
     {
-        Plan? GetById(int id);
-        IEnumerable<Plan> GetAll();
-        int Update(Plan plan);
+        public ISessionRepository SessionRepository { get; }
+        IGenericRepository<TEntity> GetRepository<TEntity>() where TEntity : BaseEntity, new();
+        int SaveChanges();
     }
 }

@@ -10,7 +10,7 @@ using System.Threading.Tasks;
 
 namespace GymManagementDAL.Repositories.Classes
 {
-    internal class GenericRepository<TEntity> : IGenericRepository<TEntity> where TEntity : BaseEntity, new()
+    public class GenericRepository<TEntity> : IGenericRepository<TEntity> where TEntity : BaseEntity, new()
     {
         private readonly GymDbContext _dbContext;
         
@@ -18,26 +18,23 @@ namespace GymManagementDAL.Repositories.Classes
         {
             _dbContext = dbContext;
         }
-        public int Add(TEntity entity)
-        {
-            _dbContext.Set<TEntity>().Add(entity);
-            return _dbContext.SaveChanges();
-        }
+        public void  Add(TEntity entity) => _dbContext.Set<TEntity>().Add(entity);
 
-        public int Delete(TEntity entity)
-        {
-            _dbContext.Set<TEntity>().Remove(entity);
-            return _dbContext.SaveChanges();
-        }
+        public void Delete(TEntity entity) => _dbContext.Set<TEntity>().Remove(entity);
+        
 
-        public IEnumerable<TEntity> GetAll() => _dbContext.Set<TEntity>().AsNoTracking().ToList();
+        public IEnumerable<TEntity> GetAll(Func<TEntity, bool>? Condition = null)
+        {
+            if (Condition is null)
+                return _dbContext.Set<TEntity>().AsNoTracking().ToList();
+            else
+                return _dbContext.Set<TEntity>().AsNoTracking().Where(Condition).ToList();
+        }
 
         public TEntity? GetById(int id) => _dbContext.Set<TEntity>().Find(id);
 
-        public int Update(TEntity entity)
-        {
-           _dbContext.Set<TEntity>().Update(entity);
-              return _dbContext.SaveChanges();
-        }
+
+        public void Update(TEntity entity) => _dbContext.Set<TEntity>().Update(entity);
+
     }
 }

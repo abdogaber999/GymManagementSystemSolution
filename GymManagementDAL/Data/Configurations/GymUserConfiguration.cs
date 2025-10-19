@@ -26,10 +26,14 @@ namespace GymManagementDAL.Data.Configurations
                 .HasMaxLength(11);
 
             builder.ToTable(TB =>
-            { 
+            {
                 TB.HasCheckConstraint("GymUserValidEmailCheck", "Email LIKE '_%@_%._%'");
-                TB.HasCheckConstraint("GymUserValidPhoneCheck", "Phone = '01%' AND Phone NOT LIKE '%[^0-9]%'");
+                TB.HasCheckConstraint("GymUserValidPhoneCheck",
+                    "((Phone LIKE '010%' OR Phone LIKE '011%' OR Phone LIKE '012%' OR Phone LIKE '015%')" +
+                    " AND LEN(Phone) = 11" +
+                    " AND Phone NOT LIKE '%[^0-9]%')");
             });
+
             builder.HasIndex(X => X.Email).IsUnique();
             builder.HasIndex(X => X.Phone).IsUnique();
 

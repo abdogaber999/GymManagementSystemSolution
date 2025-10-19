@@ -10,7 +10,7 @@ namespace GymManagementBLL.ViewModels.MemberViewModels
     internal class MemberToUpdateViewModel
     {
         public string Name { get; set; } = null!;
-        public string? photo { get; set; }
+        public string? Photo { get; set; }
 
         [Required(ErrorMessage = "Email Is Required")]
         [EmailAddress(ErrorMessage = "Invalid Email Format")] // Built In Validation Attribute

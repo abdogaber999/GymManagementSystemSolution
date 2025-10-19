@@ -13,12 +13,15 @@ namespace GymManagementDAL.Repositories.Classes
     {
         private readonly Dictionary<Type, object> _repositories = new();
         private readonly GymDbContext _dbContext;
-        public UnitOfWork(GymDbContext dbContext)
+        public UnitOfWork(GymDbContext dbContext , ISessionRepository sessionRepository)
         {
             _dbContext = dbContext;
+            SessionRepository = sessionRepository;
         }
-      
-    public IGenericRepository<TEntity> GetRepository<TEntity>() where TEntity : BaseEntity, new()
+
+        public ISessionRepository SessionRepository { get; }
+
+        public IGenericRepository<TEntity> GetRepository<TEntity>() where TEntity : BaseEntity, new()
         {
             // TEntity = Member
             var Entitytype = typeof(TEntity);

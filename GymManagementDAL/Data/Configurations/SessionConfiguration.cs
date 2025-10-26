@@ -19,11 +19,11 @@ namespace GymManagementDAL.Data.Configurations
                 TB.HasCheckConstraint("SessionEndDate", "EndDate > StartDate");
             });
 
-            builder.HasOne(X => X.SessionCategory)
+            builder.HasOne(X => X.Category)
                    .WithMany(X => X.Sessions)
                    .HasForeignKey(X => X.CategoryId);
 
-            builder.HasOne(X => X.SessionTrainer)
+            builder.HasOne(X => X.Trainer)
                      .WithMany(X => X.TrainerSessions)
                      .HasForeignKey(X => X.TrainerId);
 

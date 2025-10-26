@@ -53,6 +53,9 @@ namespace GymManagementBLL
 
             CreateMap<CreateMemberViewModel, HealthRecord>().ReverseMap();
 
+            CreateMap<HealthRecord, HealthRecordViewModel>().ReverseMap();
+
+
             CreateMap<Member, MemberViewModel>()
                 .ForMember(dest => dest.Gender, opt => opt.MapFrom(src => src.Gender.ToString()))
                 .ForMember(dest => dest.DateOfBirth, opt => opt.MapFrom(src => src.DateOfBirth.ToShortDateString()))
@@ -87,7 +90,8 @@ namespace GymManagementBLL
                     City = src.City
                 }));
 
-            CreateMap<Trainer, TrainerViewModel>();
+            CreateMap<Trainer, TrainerViewModel>()
+            .ForMember(dest => dest.Address, opt => opt.MapFrom(src => $"{src.Address.BuildingNumber} - {src.Address.Street} - {src.Address.City}"));
             CreateMap<Trainer, UpdateTrainerViewModel>()
                 .ForMember(dist => dist.Street, opt => opt.MapFrom(src => src.Address.Street))
                 .ForMember(dist => dist.City, opt => opt.MapFrom(src => src.Address.City))

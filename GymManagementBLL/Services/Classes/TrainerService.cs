@@ -1,4 +1,5 @@
-﻿using GymManagementBLL.Services.Interfaces;
+﻿using AutoMapper;
+using GymManagementBLL.Services.Interfaces;
 using GymManagementBLL.ViewModels.TrainerViewModels;
 using GymManagementDAL.Entities;
 using GymManagementDAL.Repositories.Interfaces;
@@ -10,12 +11,14 @@ using System.Threading.Tasks;
 
 namespace GymManagementBLL.Services.Classes
 {
-    internal class TrainerService : ITrainerService
+    public class TrainerService : ITrainerService
     {
         private readonly IUnitOfWork _unitOfWork;
-        public TrainerService(IUnitOfWork unitOfWork)
+        private readonly IMapper _mapper;
+        public TrainerService(IUnitOfWork unitOfWork, IMapper mapper)
         {
             _unitOfWork = unitOfWork;
+            _mapper = mapper;
         }
         public bool CreateTrainer(CreateTrainerViewModel createdTrainer)
         {
@@ -25,26 +28,11 @@ namespace GymManagementBLL.Services.Classes
 
                 if (IsEmailExists(createdTrainer.Email) || IsPhoneExists(createdTrainer.Phone))
                     return false;
-                var trainer = new GymManagementDAL.Entities.Trainer
-                {
-                    Name = createdTrainer.Name,
-                    Email = createdTrainer.Email,
-                    Phone = createdTrainer.Phone,
-                    DateOfBirth = createdTrainer.DateOfBirth,
-                    Specialties = createdTrainer.Specialties,
-                    Gender = createdTrainer.Gender,
-                    Address = new Address
-                    {
-                        City = createdTrainer.City,
-                        Street = createdTrainer.Street,
-                        BuildingNumber = createdTrainer.BuildingNumber
-                    }
-                };
-
+                var trainer = _mapper.Map<Trainer>(createdTrainer);
                 Repo.Add(trainer);
                 return _unitOfWork.SaveChanges() > 0;
             }
-            catch
+            catch (Exception) 
             {
                 return false;
             }
@@ -72,9 +60,13 @@ namespace GymManagementBLL.Services.Classes
 
             return new TrainerViewModel
             {
+                Id = trainer.Id,
                 Email = trainer.Email,
-                Name = trainer.Name,
                 Phone = trainer.Phone,
+                Name = trainer.Name,
+                DateOfBirth = trainer.DateOfBirth.ToShortDateString(),
+                Address = $"{trainer.Address.BuildingNumber}, {trainer.Address.Street}, {trainer.Address.City}",
+                Gender = trainer.Gender.ToString(),
                 Specialties = trainer.Specialties.ToString()
 
             };
@@ -114,16 +106,21 @@ namespace GymManagementBLL.Services.Classes
 
             if (TrainerToUpdate is null || IsEmailExists(updatedTrainer.Email) || IsPhoneExists(updatedTrainer.Phone)) return false;
 
-            TrainerToUpdate.Email = updatedTrainer.Email;
-            TrainerToUpdate.Phone = updatedTrainer.Phone;
-            TrainerToUpdate.Address.BuildingNumber = updatedTrainer.BuildingNumber;
-            TrainerToUpdate.Address.Street = updatedTrainer.Street;
-            TrainerToUpdate.Address.City = updatedTrainer.City;
-            TrainerToUpdate.Specialties = updatedTrainer.Specialties;
-            TrainerToUpdate.UpdatedAt = DateTime.Now;
+            var emailExist = _unitOfWork.GetRepository<Trainer>().GetAll(
+                m => m.Email == updatedTrainer.Email && m.Id != trainerId);
+
+            var phoneExist = _unitOfWork.GetRepository<Trainer>().GetAll(
+                m => m.Phone == updatedTrainer.Phone && m.Id != trainerId);
+
+            if (emailExist.Any() && phoneExist.Any()) return false;
+
+            if (TrainerToUpdate is null) return false;
+
+            _mapper.Map(updatedTrainer, TrainerToUpdate);
             Repo.Update(TrainerToUpdate);
             return _unitOfWork.SaveChanges() > 0;
         }
+
         #region Helper
         private bool IsEmailExists(string email)
         {

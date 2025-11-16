@@ -9,7 +9,7 @@ namespace GymManagementDAL.Entities
     public class Member : GymUser
     {
         // JoinDate == CreatesAt Of BaseEntity
-        public string? Photo { get; set; }
+        public string Photo { get; set; } = null!;
 
         #region RelationShips
 

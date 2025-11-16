@@ -1,5 +1,4 @@
 ﻿using GymManagementBLL.ViewModels.SessionViewModels;
-using GymManagementSystemBLL.ViewModels.SessionViewModels;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -17,8 +16,12 @@ namespace GymManagementBLL.Services.Interfaces
         bool CreateSession(CreateSessionViewModel CreatedSession);
 
         UpdateSessionViewModel? GetSessionToUpdate(int sessionId);
-        bool UpdateSession(UpdateSessionViewModel UpdatedSession, int SessionId);
+        bool UpdateSession(int SessionId, UpdateSessionViewModel UpdatedSession);
 
         bool RemoveSession(int sessionId);
+
+        IEnumerable<TrainerSelectViewModel> GetTrainerForDropDown();
+
+        IEnumerable<CategorySelectViewModel> GetCategoryForDropDown();
     }
 }

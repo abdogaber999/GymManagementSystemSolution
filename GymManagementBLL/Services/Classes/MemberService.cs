@@ -1,4 +1,5 @@
 ﻿using AutoMapper;
+using GymManagementBLL.Services.AttachmentService;
 using GymManagementBLL.Services.Interfaces;
 using GymManagementBLL.ViewModel.MemberViewModels;
 using GymManagementBLL.ViewModels.MemberViewModels;
@@ -16,26 +17,41 @@ namespace GymManagementBLL.Services.Classes
     {
         private readonly IUnitOfWork _unitOfWork;
         private readonly IMapper _mapper;
+        private readonly IAttachmentService _attachmentService;
 
-        // ASK CLR For Creating Object From Service
-        // CLR Will Inject Address Of Object In Constructor
-        public MemberService(IUnitOfWork unitOfWork , IMapper mapper )
+        public MemberService(IUnitOfWork unitOfWork , IMapper mapper , IAttachmentService attachmentService )
         {
             _unitOfWork = unitOfWork;
             _mapper = mapper;
+            _attachmentService = attachmentService;
         }
 
-        public bool Createmember(CreateMemberViewModel createdMember)
+        public bool CreateMember(CreateMemberViewModel CreatedMember)
         {
             try 
             {
-               
                 // If One Of Them Exists Return False
-                if (IsEmailExists(createdMember.Email) || IsPhoneExists(createdMember.Phone)) return false;
+                if (IsEmailExists(CreatedMember.Email) || IsPhoneExists(CreatedMember.Phone)) return false;
+
+
+                var PhotoName = _attachmentService.Upload("members", CreatedMember.PhotoFile);
+                if (string.IsNullOrEmpty(PhotoName)) return false;
+
+
                 // If Not Add Member And Return True If Added
-                var MemberEmtity = _mapper.Map< Member>(createdMember);
+                var MemberEmtity = _mapper.Map< Member>(CreatedMember);
+                MemberEmtity.Photo = PhotoName;
                 _unitOfWork.GetRepository<Member>().Add(MemberEmtity);
-                return _unitOfWork.SaveChanges() > 0;
+                var IsCreated = _unitOfWork.SaveChanges() > 0;
+                if (!IsCreated)
+                {
+                    _attachmentService.Delete(PhotoName, "members");
+                    return false;
+                }
+                else
+                {
+                    return IsCreated;
+                }    
             }
             catch (Exception)
             {
@@ -45,22 +61,24 @@ namespace GymManagementBLL.Services.Classes
 
         public IEnumerable<MemberViewModel> GetAllMembers()
         {
-            var members = _unitOfWork.GetRepository<Member>().GetAll();
-            if (members is null || !members.Any()) return [];
-            var memberviewmodel = _mapper.Map<IEnumerable<MemberViewModel>>(members);
+            var Members = _unitOfWork.GetRepository<Member>().GetAll();
+            if ( !Members.Any()) return [];
 
+            var memberviewmodel = _mapper.Map<IEnumerable<MemberViewModel>>(Members);
             return memberviewmodel;
         }
 
         public MemberViewModel GetMemberDetails(int MemberId)
         {
             var member = _unitOfWork.GetRepository<Member>().GetById(MemberId);
+
             if (member is null) return null!;
 
             var ViewModel = _mapper.Map<MemberViewModel>(member);
-            // Active Membership
-            var ActiveMembership = _unitOfWork.GetRepository<MemberShip>().GetAll(X => X.MemberId == MemberId && X.Status == "Active")
-                                                  .FirstOrDefault();
+  
+            var ActiveMembership = _unitOfWork.GetRepository<MemberShip>()
+                                               .GetAll(X => X.MemberId == MemberId && X.Status == "Active")
+                                               .FirstOrDefault();
             if (ActiveMembership is not null)
             {
                 var plan = _unitOfWork.GetRepository<Plan>().GetById(ActiveMembership.PlanId);
@@ -72,50 +90,50 @@ namespace GymManagementBLL.Services.Classes
 
             return ViewModel;
         }
-        public HealthRecordViewModel? GetMemberHealthRecordDetails(int Memberid)
+        public HealthRecordViewModel? GetMemberHealthRecordDetails(int MemberId)
         {
-            var memberHealthRecord = _unitOfWork.GetRepository<HealthRecord>().GetById(Memberid);
+            var memberHealthRecord = _unitOfWork.GetRepository<HealthRecord>().GetById(MemberId);
             if (memberHealthRecord is null) return null;
 
             return _mapper.Map<HealthRecordViewModel>(memberHealthRecord);
         }
 
-        public MemberToUpdateViewModel? GetMemberForUpdate(int Memberid)
+        public MemberToUpdateViewModel? GetMemberForUpdate(int MemberId)
         {
-            var member = _unitOfWork.GetRepository<Member>().GetById(Memberid);
+            var member = _unitOfWork.GetRepository<Member>().GetById(MemberId);
             if (member is null) return null;
             return _mapper.Map<MemberToUpdateViewModel>(member);
         }
 
-        public bool RemoveMember(int Memberid)
+        public bool RemoveMember(int MemberId)
         {
             var MemberRepo = _unitOfWork.GetRepository<Member>();
-            
-
-            var Member = MemberRepo.GetById(Memberid);
+            var Member = MemberRepo.GetById(MemberId);
             if (Member is null) return false;
 
             var SessionIds = _unitOfWork.GetRepository<MemberSession>().GetAll(
-                X => X.MemberId == Memberid).Select(x => x.SessionId);
+                X => X.MemberId == MemberId).Select(x => x.SessionId);
 
             var HasFutureSessions = _unitOfWork.GetRepository<Session>().GetAll(
                 X => SessionIds.Contains(X.Id) && X.StartDate > DateTime.Now).Any();
 
             if (HasFutureSessions) return false;
-
             var MembershipRepo = _unitOfWork.GetRepository<MemberShip>();
-            var MemberShips = MembershipRepo.GetAll(X => X.MemberId == Memberid);
+            var MemberShips = MembershipRepo.GetAll(X => X.MemberId == MemberId);
+
             try
             { 
                 if (MemberShips.Any())
                 {
                     foreach (var membership in MemberShips)
-                    {
                         MembershipRepo.Delete(membership);  
-                    }
                 }
                MemberRepo.Delete(Member);
-                return _unitOfWork.SaveChanges() > 0;
+                var IsDeleted = _unitOfWork.SaveChanges() > 0;
+                if (IsDeleted)
+                    _attachmentService.Delete(Member.Photo, "members");
+
+                return IsDeleted;
             }
             catch
             {

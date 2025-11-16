@@ -15,10 +15,10 @@ namespace GymManagementBLL.ViewModels.SessionViewModels
         public DateTime StartDate { get; set; }
         public DateTime EndDate { get; set; }
         public int Capacity { get; set; }
-        public int AvaliableSlots { get; set; }
+        public int AvailableSlots { get; set; }
 
         #region Computed Properties
-        public string DateDisplay => $"{StartDate : MMMM dd, yyyy}";
+        public string DateDisplay => $"{StartDate : MMM dd, yyyy}";
         public string TimeRangeDisplay => $"{StartDate : hh:mm tt} - {EndDate : hh:mm tt}";
         public  TimeSpan Duration => EndDate - StartDate;
         public string Status

@@ -1,6 +1,8 @@
 ﻿@using GymManagementBLL.ViewModel.MemberViewModels
 @model IEnumerable<MemberViewModel>
-
+@{
+    ViewData["Title"] = "Members";
+}
 @if(TempData["SuccessMessage"] is not null)
 {
     <div id="Alert" class="alert alert-success alert-dismissible fade show">
@@ -48,15 +50,16 @@
                                     <tr>
                                         <td>
                                             <span class="avatar">
-                                                @if (string.IsNullOrEmpty(member.Photo))
+                                                @if (!string.IsNullOrEmpty(member.Photo))
                                                 {
-                                                    <img src="~/images/User.jpg" alt="Default Avatar" class="rounded-circle"
+                                                  <img src="~/images/members/@member.Photo" asp-append-version="true" alt="@member.Name" class="rounded-circle"
                                                     style="width: 40px; height: 40px;" />
+
                                                 }
                                                 else
                                                 {
-                                                    <img src="~/images/@member.Photo" alt="Default Avatar" class="rounded-circle"
-                                                         style="width: 40px; height: 40px;" />
+                                                    <img src="~/images/User.jpg" alt="Default Avatar" class="rounded-circle"
+                                                    style="width: 40px; height: 40px;" />
                                                 }
                                             </span>
                                         </td>
@@ -139,16 +142,5 @@
 
 @section Scripts
 {
-    <script>
-        document.addEventListener("DOMContentLoaded", function () {
-            const alertBox = document.getElementById("Alert");
-            if (alertBox) {
-                setTimeout(() => {
-                    alertBox.style.transition = "opacity 0.5s ease";
-                    alertBox.style.opacity = "0";
-                    setTimeout(() => alertBox.remove(), 500);
-                }, 1500);
-            }
-        });
-    </script>
+    <partial name="AlertBoxScripts" />
 }

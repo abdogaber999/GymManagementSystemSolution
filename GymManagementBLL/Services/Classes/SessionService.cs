@@ -1,9 +1,9 @@
 ﻿using AutoMapper;
 using GymManagementBLL.Services.Interfaces;
 using GymManagementBLL.ViewModels.SessionViewModels;
+using GymManagementBLL.ViewModels.TrainerViewModels;
 using GymManagementDAL.Entities;
 using GymManagementDAL.Repositories.Interfaces;
-using GymManagementSystemBLL.ViewModels.SessionViewModels;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -55,33 +55,38 @@ namespace GymManagementBLL.Services.Classes
          
             var MappedSessions = _mapper.Map<IEnumerable<Session>, IEnumerable<SessionViewModel>>(Sessions);
             foreach (var session in MappedSessions)
-                session.AvaliableSlots = session.Capacity - _unitOfWork.SessionRepository.GetCountOfBookedSlots(session.Id);
+                session.AvailableSlots = session.Capacity - _unitOfWork.SessionRepository.GetCountOfBookedSlots(session.Id);
             return MappedSessions;
         }
 
         public SessionViewModel? GetSessionById(int sessionId)
         {
             var session = _unitOfWork.SessionRepository.GetSessionWithTrainerAndCategory(sessionId);
-            if (session is null) return null;
+
+            if (session == null)
+                return null;
+
            var MappedSession = _mapper.Map<Session, SessionViewModel>(session);
-            MappedSession.AvaliableSlots = MappedSession.Capacity - _unitOfWork.SessionRepository.GetCountOfBookedSlots(MappedSession.Id);
+            MappedSession.AvailableSlots = MappedSession.Capacity - _unitOfWork.SessionRepository.GetCountOfBookedSlots(MappedSession.Id);
             return MappedSession;
         }
 
 
         public UpdateSessionViewModel? GetSessionToUpdate(int sessionId)
         {
-            var Session = _unitOfWork.SessionRepository.GetById(sessionId);
-            if (!IsSessionAvailableForUpdating(Session!)) return null;
+            var Session = _unitOfWork.GetRepository<Session>().GetById(sessionId);
+
+            if (!IsSessionValidForUpdating(Session!)) return null;
+
             return _mapper.Map<UpdateSessionViewModel>(Session);
         }
 
-        public bool UpdateSession(UpdateSessionViewModel UpdatedSession, int SessionId)
+        public bool UpdateSession(int SessionId ,UpdateSessionViewModel UpdatedSession)
         {
             try
             { 
                 var Session = _unitOfWork.SessionRepository.GetById(SessionId);
-                if (!IsSessionAvailableForUpdating(Session!)) return false;
+                if (!IsSessionValidForUpdating(Session!)) return false;
                 if (!IsTrainerExists(UpdatedSession.TrainerId)) return false;
                 if (!IsDateTimeValid(UpdatedSession.StartDate, UpdatedSession.EndDate)) return false;
 
@@ -101,10 +106,12 @@ namespace GymManagementBLL.Services.Classes
         {
             try
             { 
-                var Session = _unitOfWork.SessionRepository.GetById(sessionId);
+                var repo = _unitOfWork.GetRepository<Session>();
+                var Session = repo.GetById(sessionId);
+
                 if (!IsSessionAvailableForRemoving(Session!)) return false;
 
-                _unitOfWork.SessionRepository.Delete(Session!);
+                repo.Delete(Session!);
                 return _unitOfWork.SaveChanges() > 0;
             }
             catch (Exception ex)
@@ -114,36 +121,31 @@ namespace GymManagementBLL.Services.Classes
             }
         }
 
-        #region Helper Methods
-        private bool IsSessionAvailableForUpdating(Session session)
+        public IEnumerable<TrainerSelectViewModel> GetTrainerForDropDown()
         {
-            if (session is null) return false;
+            var Trainers = _unitOfWork.GetRepository<Trainer>().GetAll();
+            return _mapper.Map<IEnumerable<TrainerSelectViewModel>>(Trainers);
+        }
 
-            // If Session Completed - No Updates Allowed
-            if (session.EndDate < DateTime.Now) return false;
+        public IEnumerable<CategorySelectViewModel> GetCategoryForDropDown()
+        {
+            var Categories = _unitOfWork.GetRepository<Category>().GetAll();
+            return _mapper.Map<IEnumerable<CategorySelectViewModel>>(Categories);
+        }
 
-            // If Session Started - No Updates Allowed
-            if (session.StartDate <= DateTime.Now) return false;
-            // If Session Has Active Bookings  - No Updates Allowed
-            var HasActiveBookings = _unitOfWork.SessionRepository.GetCountOfBookedSlots(session.Id) > 0;
-            if (HasActiveBookings) return false;
+        #region Helper Methods
 
-            return true;
+        private bool IsSessionValidForUpdating(Session session)
+        {
+            // Only future sessions with no booking
+            return session.StartDate > DateTime.Now &&
+                _unitOfWork.SessionRepository.GetCountOfBookedSlots(session.Id) == 0;
         }
         private bool IsSessionAvailableForRemoving(Session session)
         {
-            if (session is null) return false;
-
-            // If Session Started - No Delete Allowed
-            if (session.StartDate <= DateTime.Now && session.EndDate > DateTime.Now) return false;
-
-            // If Session Is Upcoming - No Delete Allowed
-            if (session.StartDate > DateTime.Now) return false;
-            // If Session Has Active Bookings  - No Delete Allowed
-            var HasActiveBookings = _unitOfWork.SessionRepository.GetCountOfBookedSlots(session.Id) > 0;
-            if (HasActiveBookings) return false;
-
-            return true;
+            // Only complete sessions with no booking
+            return session.StartDate < DateTime.Now &&
+                 _unitOfWork.SessionRepository.GetCountOfBookedSlots(session.Id) == 0;
         }
 
 
@@ -159,8 +161,9 @@ namespace GymManagementBLL.Services.Classes
 
         private bool IsDateTimeValid(DateTime StartDate, DateTime EndDate)
         {
-            return StartDate < EndDate;
+            return EndDate > StartDate  && DateTime.Now < StartDate;
         }
+
         #endregion
     }
 }

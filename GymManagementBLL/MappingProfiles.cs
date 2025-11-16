@@ -1,11 +1,12 @@
 ﻿using AutoMapper;
 using GymManagementBLL.ViewModel.MemberViewModels;
+using GymManagementBLL.ViewModels.BookingViewModels;
+using GymManagementBLL.ViewModels.MembershipViewModels;
 using GymManagementBLL.ViewModels.MemberViewModels;
 using GymManagementBLL.ViewModels.PlanViewModels;
 using GymManagementBLL.ViewModels.SessionViewModels;
 using GymManagementBLL.ViewModels.TrainerViewModels;
 using GymManagementDAL.Entities;
-using GymManagementSystemBLL.ViewModels.SessionViewModels;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -22,20 +23,23 @@ namespace GymManagementBLL
             MapMember();
             MapTrainer();
             MapPlan();
+            MapMembership();
+            MapBooking();
         }
 
 
         private void MapSesssion()
         {
+            CreateMap<CreateSessionViewModel, Session>();
             CreateMap<Session, SessionViewModel>()
                 .ForMember(dest => dest.CategoryName, Options => Options.MapFrom(src => src.Category.CategoryName))
                 .ForMember(dest => dest.TrainerName, Options => Options.MapFrom(src => src.Trainer.Name))
-                .ForMember(dest => dest.AvaliableSlots, Options => Options.Ignore());
+                .ForMember(dest => dest.AvailableSlots, Options => Options.Ignore());
+            CreateMap<UpdateSessionViewModel, Session>().ReverseMap();
+            CreateMap<Trainer , TrainerSelectViewModel>();
 
-
-            CreateMap<CreateSessionViewModel, Session>();
-
-            CreateMap<Session, UpdateSessionViewModel>().ReverseMap();
+            CreateMap<Category, CategorySelectViewModel>()
+                .ForMember(dest => dest.Name, opt => opt.MapFrom(src => src.CategoryName));
         }
 
         private void MapMember()
@@ -118,8 +122,25 @@ namespace GymManagementBLL
                 .ForMember(dest => dest.UpdatedAt, opt => opt.MapFrom(src => DateTime.Now));
         }
 
+        private void MapMembership()
+        {
+            CreateMap<MemberShip, MembershipViewModel>()
+                .ForMember(dest => dest.MemberName, opt => opt.MapFrom(src => src.Member.Name))
+                .ForMember(dest => dest.PlanName, opt => opt.MapFrom(src => src.Plan.Name))
+                .ForMember(dest => dest.StartDate, opt => opt.MapFrom(src => src.CreatedAt));
 
+            CreateMap<CreateMembershipViewModel, MemberShip>();
+            CreateMap<Plan, PlanSelectListViewModel>();
+            CreateMap<Member, MemberSelectListViewModel>();
+        }
 
+        private void MapBooking()
+        {
+            CreateMap<MemberSession, MemberForSessionViewModel>()
+                .ForMember(dest => dest.MemberName, opt => opt.MapFrom(src => src.Member.Name))
+                .ForMember(dest => dest.BookingDate, opt => opt.MapFrom(src => src.CreatedAt.ToString()));
 
+            CreateMap<CreateBookingViewModel, MemberSession>();
+        }
     }
 }

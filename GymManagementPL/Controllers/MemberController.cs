@@ -1,10 +1,12 @@
 ﻿using GymManagementBLL.Services.Interfaces;
 using GymManagementBLL.ViewModel.MemberViewModels;
 using GymManagementBLL.ViewModels.MemberViewModels;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace GymManagementPL.Controllers
 {
+    [Authorize(Roles = "SuperAdmin")]
     public class MemberController : Controller
     {
         private readonly IMemberService _memberService;
@@ -69,14 +71,14 @@ namespace GymManagementPL.Controllers
             return View();
         }
         [HttpPost]
-        public ActionResult CreateMember(CreateMemberViewModel CreatedMember)
+        public ActionResult Create(CreateMemberViewModel CreatedMember)
         {
             if (!ModelState.IsValid)
             {
                 ModelState.AddModelError("DataInvalid" , "Check Data And Missing Field");
                 return View(nameof (Create), CreatedMember);
             }
-            bool Result = _memberService.Createmember(CreatedMember);
+            bool Result = _memberService.CreateMember(CreatedMember);
             if (Result)
             {
                 TempData["SuccessMessage"] = "Member Created Successfully";
